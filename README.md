@@ -130,3 +130,7 @@ npm test            # sampler unit tests
 See [docs/how-it-works.md](docs/how-it-works.md) for how sampling works. `check.sh` needs Node 18 or later; without one it uses the copy inside VS Code, or set `NODE_BIN`.
 
 Files: `extension.js` (indicator and menu), `prefs.js` (preferences), `sampler.js` (parsing and formatting helpers), `stylesheet.css`, `schemas/` (settings), `scripts/` (check, install, package), `test/`, `examples/` (screenshots).
+
+## License
+
+Copyright (C) 2026 Nitin Jangra. SysPulse is free software under the GNU General Public License, version 2 or (at your option) any later version. See [LICENSE](LICENSE).

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-FileCopyrightText: 2026 Nitin Jangra
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -186,7 +188,7 @@ export default class SysPulseExtension extends Extension {
         this._menuOpenSignal = this._indicator.menu.connect('open-state-changed', (_menu, open) => {
             this._menuIsOpen = open;
             if (!open) {
-                // S1: a reading that is no longer refreshed must not drive the status dot.
+                // A reading that is no longer refreshed must not drive the status dot.
                 if (!this._needsGpu()) { this._gpu = null; this._updateIndicator(); }
                 return;
             }

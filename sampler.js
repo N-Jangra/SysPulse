@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-FileCopyrightText: 2026 Nitin Jangra
 // Read-only Linux resource sampling helpers. No external monitoring daemon required.
 export function parseCpuStat(text) {
     const line = text.split('\n').find(value => value.startsWith('cpu '));
