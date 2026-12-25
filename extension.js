@@ -16,11 +16,19 @@ const COLORS = {
     light: {ok: '#26a269', warn: '#c68a00', hot: '#e66100', crit: '#c01c28'},
 };
 
-function readText(path) {
-    try { const [ok, bytes] = GLib.file_get_contents(path); return ok ? new TextDecoder().decode(bytes) : null; } catch (_) { return null; }
+// Resolves to null when the file cannot be read or the read is cancelled.
+function readText(path, cancellable) {
+    return new Promise(resolve => {
+        Gio.File.new_for_path(path).load_contents_async(cancellable, (file, result) => {
+            try {
+                const [, bytes] = file.load_contents_finish(result);
+                resolve(new TextDecoder().decode(bytes));
+            } catch (_) { resolve(null); }
+        });
+    });
 }
 
-function discoverTemperatureSensors() {
+async function discoverTemperatureSensors(cancellable) {
     const sensors = [];
     let dirs;
     try { dirs = Gio.File.new_for_path('/sys/class/thermal').enumerate_children('standard::name,standard::type', Gio.FileQueryInfoFlags.NONE, null); } catch (_) { dirs = null; }
@@ -30,7 +38,7 @@ function discoverTemperatureSensors() {
             const name = info.get_name();
             if (!name.startsWith('thermal_zone')) continue;
             const root = `/sys/class/thermal/${name}`;
-            const type = (readText(`${root}/type`) ?? name).trim().replaceAll('_', ' ');
+            const type = (await readText(`${root}/type`, cancellable) ?? name).trim().replaceAll('_', ' ');
             sensors.push({path: `${root}/temp`, name: `${type} · ${name}`});
         }
         dirs.close(null);
@@ -51,8 +59,8 @@ function discoverTemperatureSensors() {
                 return match ? [Number(match[1])] : [];
             }))].sort((a, b) => a - b);
             for (const i of indices) {
-                const label = (readText(`${base}/temp${i}_label`) ?? '').trim();
-                const chip = (readText(`${base}/name`) ?? '').trim() || device.get_name();
+                const label = (await readText(`${base}/temp${i}_label`, cancellable) ?? '').trim();
+                const chip = (await readText(`${base}/name`, cancellable) ?? '').trim() || device.get_name();
                 sensors.push({path: `${base}/temp${i}_input`, name: `${chip}${label ? ` · ${label}` : ` · temp${i}`}`});
             }
         }
@@ -107,14 +115,15 @@ function spawnOutput(argv, pending, callback) {
 }
 
 // runtime_status files of the NVIDIA display devices, to avoid waking a sleeping GPU.
-function discoverNvidiaPowerFiles() {
+async function discoverNvidiaPowerFiles(cancellable) {
     const files = [];
     try {
         const devices = Gio.File.new_for_path('/sys/bus/pci/devices').enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
         let info;
         while ((info = devices.next_file(null))) {
             const root = `/sys/bus/pci/devices/${info.get_name()}`;
-            if (readText(`${root}/vendor`)?.trim() === '0x10de' && readText(`${root}/class`)?.startsWith('0x03'))
+            if ((await readText(`${root}/vendor`, cancellable))?.trim() === '0x10de' &&
+                (await readText(`${root}/class`, cancellable))?.startsWith('0x03'))
                 files.push(`${root}/power/runtime_status`);
         }
         devices.close(null);
@@ -142,21 +151,31 @@ export default class SysPulseExtension extends Extension {
         this._gpuAsleep = false;
         this._gpuStaysAwake = false;
         this._hasNvidiaSmi = GLib.find_program_in_path('nvidia-smi') !== null;
-        this._gpuPowerFiles = discoverNvidiaPowerFiles();
+        this._gpuPowerFiles = [];
         this._temperatures = [];
-        const sensors = discoverTemperatureSensors();
-        const pkg = sensors.find(s => /package|tctl|tdie|x86.pkg/i.test(s.name));
-        const cores = sensors.filter(s => /cpu|coretemp|k10temp|core/i.test(s.name)).slice(0, 16);
-        // Never present an unrelated sensor (disk, Wi-Fi) as the CPU temperature.
-        this._temperatureSensors = pkg ? [pkg] : cores.length ? cores : sensors.filter(s => /acpitz/i.test(s.name)).slice(0, 1);
+        this._temperatureSensors = [];
+        this._sampleInFlight = false;
         this._cpuCount = Math.max(1, GLib.get_num_processors());
         this._createIndicator();
         this._systemSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._schemeSignal = this._systemSettings.connect('changed::color-scheme', () => this._applyTheme());
         this._settingsSignal = this._settings.connect('changed', (_s, key) => this._onSettingsChanged(key));
         this._applyTheme();
-        this._sample();
         this._restartTimer();
+        this._discoverHardware();
+    }
+
+    async _discoverHardware() {
+        const cancellable = this._sensorCancellable;
+        const powerFiles = await discoverNvidiaPowerFiles(cancellable);
+        const sensors = await discoverTemperatureSensors(cancellable);
+        if (cancellable.is_cancelled()) return;
+        this._gpuPowerFiles = powerFiles;
+        const pkg = sensors.find(s => /package|tctl|tdie|x86.pkg/i.test(s.name));
+        const cores = sensors.filter(s => /cpu|coretemp|k10temp|core/i.test(s.name)).slice(0, 16);
+        // Never present an unrelated sensor (disk, Wi-Fi) as the CPU temperature.
+        this._temperatureSensors = pkg ? [pkg] : cores.length ? cores : sensors.filter(s => /acpitz/i.test(s.name)).slice(0, 1);
+        this._sample();
     }
 
     _createIndicator() {
@@ -374,17 +393,24 @@ export default class SysPulseExtension extends Extension {
         return this._settings.get_boolean('show-gpu') && this._menuIsOpen || this._settings.get_string('topbar-preset') === 'full';
     }
 
-    _sample() {
-        if (this._destroyed) return;
-        const cpu = parseCpuStat(readText('/proc/stat') ?? '');
+    async _sample() {
+        if (this._destroyed || this._sampleInFlight) return;
+        this._sampleInFlight = true;
+        const cancellable = this._sensorCancellable;
+        const [stat, meminfo, loadavg] = await Promise.all(
+            ['/proc/stat', '/proc/meminfo', '/proc/loadavg'].map(path => readText(path, cancellable)));
+        // Cancelled by disable(), even if the extension has been enabled again since.
+        if (cancellable.is_cancelled()) return;
+        this._sampleInFlight = false;
+        const cpu = parseCpuStat(stat ?? '');
         // Average over the last ~2 intervals so the reading is steady, like System Monitor's graph.
         if (cpu) {
             this._cpuSnapshots.push(cpu);
             if (this._cpuSnapshots.length > 3) this._cpuSnapshots.shift();
         }
         this._cpu = this._cpuSnapshots.length > 1 ? cpuPercent(this._cpuSnapshots[0], this._cpuSnapshots[this._cpuSnapshots.length - 1]) : null;
-        this._memory = parseMeminfo(readText('/proc/meminfo') ?? '');
-        this._load = parseLoadavg(readText('/proc/loadavg') ?? '');
+        this._memory = parseMeminfo(meminfo ?? '');
+        this._load = parseLoadavg(loadavg ?? '');
         this._sampleTemperatures();
         this._updatedAt = new Date();
         this._refresh();
@@ -404,10 +430,14 @@ export default class SysPulseExtension extends Extension {
         });
     }
 
-    _sampleGpu() {
+    async _sampleGpu() {
         if (!this._needsGpu()) { this._gpu = null; return; }
         if (!this._hasNvidiaSmi) { this._gpu = []; return; }
-        const asleep = this._gpuPowerFiles.length > 0 && this._gpuPowerFiles.every(path => readText(path)?.trim() === 'suspended');
+        const cancellable = this._sensorCancellable;
+        const states = await Promise.all(this._gpuPowerFiles.map(path => readText(path, cancellable)));
+        // The menu or a setting may have changed while the files were read.
+        if (cancellable.is_cancelled() || !this._needsGpu()) return;
+        const asleep = states.length > 0 && states.every(state => state?.trim() === 'suspended');
         if (asleep !== this._gpuAsleep) {
             this._gpuAsleep = asleep;
             if (asleep) { this._gpu = null; this._gpuStaysAwake = false; }
@@ -557,5 +587,16 @@ export default class SysPulseExtension extends Extension {
         this._systemSettings = null;
         if (this._indicator) this._indicator.destroy();
         this._indicator = null;
+        this._indicatorContent = null;
+        this._menuBox = null;
+        this._card = null;
+        this._updated = null;
+        this._intervalLabel = null;
+        this._healthBadge = null;
+        this._dot = null;
+        this._barValues = null;
+        this._rows = null;
+        this._nextRows = null;
+        this._sensorCancellable = null;
     }
 }
