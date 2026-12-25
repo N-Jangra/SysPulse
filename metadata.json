@@ -1,0 +1,8 @@
+{
+  "uuid": "syspulse@local",
+  "name": "SysPulse",
+  "description": "Simple top bar and menu for CPU, RAM, swap, GPU, temperature and load.",
+  "settings-schema": "org.gnome.shell.extensions.syspulse",
+  "shell-version": ["45", "46", "50"],
+  "version": 2
+}

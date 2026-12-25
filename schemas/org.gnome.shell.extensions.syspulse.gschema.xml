@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.syspulse" path="/org/gnome/shell/extensions/syspulse/">
+    <key name="color-scheme" type="s"><default>'system'</default><choices><choice value="system"/><choice value="dark"/><choice value="light"/></choices><summary>Color scheme</summary></key>
+    <key name="topbar-preset" type="s"><default>'balanced'</default><choices><choice value="minimal"/><choice value="balanced"/><choice value="full"/></choices><summary>Top bar preset</summary></key>
+    <key name="show-bars" type="b"><default>true</default><summary>Show progress bars in the menu</summary></key>
+    <key name="show-gpu" type="b"><default>true</default><summary>Show GPU and VRAM</summary></key>
+    <key name="show-swap" type="b"><default>true</default><summary>Show swap</summary></key>
+    <key name="show-load" type="b"><default>true</default><summary>Show load average</summary></key>
+    <key name="unit-system" type="s"><default>'binary'</default><choices><choice value="binary"/><choice value="decimal"/></choices><summary>Memory units (GiB or GB)</summary></key>
+    <key name="interval-seconds" type="u"><default>2</default><range min="1" max="30"/><summary>Resource update interval</summary></key>
+    <key name="indicator-position" type="s"><default>'after-activities'</default><choices><choice value="before-activities"/><choice value="after-activities"/><choice value="before-calendar"/><choice value="after-calendar"/><choice value="before-quick-settings"/><choice value="start-of-right"/></choices><summary>Top bar position</summary></key>
+    <key name="indicator-font-family" type="s"><default>'system'</default><summary>Indicator font family</summary></key>
+    <key name="indicator-font-bold" type="b"><default>false</default><summary>Bold indicator label</summary></key>
+    <key name="indicator-font-size" type="u"><default>13</default><range min="8" max="24"/><summary>Indicator font size</summary></key>
+  </schema>
+</schemalist>

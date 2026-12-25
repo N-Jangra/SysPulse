@@ -1,0 +1,7 @@
+{
+  "name": "syspulse-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node test/sampler.test.js", "check": "./scripts/check.sh"},
+  "engines": {"node": ">=18"}
+}

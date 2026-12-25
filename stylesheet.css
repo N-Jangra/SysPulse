@@ -1,0 +1,60 @@
+/* SysPulse: minimal GNOME popover. Dark by default, .sp-light overrides. */
+.syspulse-indicator { padding: 0 6px; }
+.syspulse-indicator-content { spacing: 6px; }
+.syspulse-indicator-dot { width: 7px; height: 7px; border-radius: 999px; margin-right: 2px; }
+.syspulse-tb-value { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.syspulse-tb-muted { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.62); }
+.syspulse-tb-segment { spacing: 4px; }
+.syspulse-tb-sep { color: rgba(255,255,255,.35); }
+
+.syspulse-box { padding: 0; }
+.popup-menu-content.syspulse-box { min-width: 344px; max-width: 344px; padding: 0; border: 1px solid rgba(255,255,255,.10); border-radius: 18px; background-color: #222222; color: #f3f3f3; box-shadow: none; }
+.popup-menu-boxpointer.syspulse-box, .popup-menu-boxpointer { -arrow-background-color: #222222; -arrow-border-color: rgba(255,255,255,.10); -arrow-border-width: 1px; -arrow-border-radius: 18px; }
+.popup-menu-content.syspulse-box .syspulse-content-item { margin: 0; padding: 0; background-color: transparent; border-radius: 18px; }
+.popup-menu-content.syspulse-box StLabel { color: #f3f3f3; }
+
+.syspulse-menu { width: 314px; padding: 14px; spacing: 12px; }
+.syspulse-header { min-height: 30px; }
+.syspulse-title-group { spacing: 8px; }
+.syspulse-heading { font-size: 14px; font-weight: 700; }
+.syspulse-health { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.syspulse-health.normal { background-color: rgba(51,209,122,.14); color: #33d17a; }
+.syspulse-health.warm { background-color: rgba(246,211,45,.16); color: #f6d32d; }
+.syspulse-health.hot { background-color: rgba(255,120,0,.16); color: #ff7800; }
+.popup-menu-content.syspulse-box .syspulse-health.normal { color: #33d17a; }
+.popup-menu-content.syspulse-box .syspulse-health.warm { color: #f6d32d; }
+.popup-menu-content.syspulse-box .syspulse-health.hot { color: #ff7800; }
+.syspulse-header-actions { spacing: 4px; }
+.syspulse-icon-button { width: 28px; height: 28px; padding: 0; border-radius: 8px; color: #a8a8a8; background-color: transparent; }
+.syspulse-icon-button:hover, .syspulse-icon-button:focus { background-color: rgba(255,255,255,.08); color: #f3f3f3; }
+
+.syspulse-card { border: 1px solid rgba(255,255,255,.10); border-radius: 13px; background-color: #2b2b2b; }
+.syspulse-row { padding: 11px 14px; spacing: 7px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.syspulse-row:last-child { border-bottom-width: 0; }
+.syspulse-line { spacing: 12px; }
+.syspulse-label-group { spacing: 6px; }
+.popup-menu-content.syspulse-box .syspulse-label { color: #a8a8a8; font-size: 13px; font-weight: 500; }
+.popup-menu-content.syspulse-box .syspulse-tag { color: #767676; font-size: 10px; font-weight: 600; background-color: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; }
+.syspulse-value { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.popup-menu-content.syspulse-box .syspulse-value-muted { color: #a8a8a8; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.syspulse-bar-track { height: 3px; border-radius: 999px; background-color: rgba(255,255,255,.10); }
+.syspulse-bar-fill { height: 3px; border-radius: 999px; background-color: #33d17a; }
+
+.syspulse-footer { padding: 0 4px; }
+.popup-menu-content.syspulse-box .syspulse-footer-text { color: #767676; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* Light */
+.popup-menu-boxpointer.sp-light { -arrow-background-color: #fafafa; -arrow-border-color: rgba(0,0,0,.10); }
+.popup-menu-content.sp-light.syspulse-box { background-color: #fafafa; border-color: rgba(0,0,0,.10); color: #1e1e1e; box-shadow: none; }
+.popup-menu-content.sp-light.syspulse-box StLabel { color: #1e1e1e; }
+.sp-light .syspulse-card { background-color: #ffffff; border-color: rgba(0,0,0,.10); }
+.sp-light .syspulse-row { border-color: rgba(0,0,0,.06); }
+.popup-menu-content.sp-light.syspulse-box .syspulse-label, .popup-menu-content.sp-light.syspulse-box .syspulse-value-muted { color: #5e5c64; }
+.popup-menu-content.sp-light.syspulse-box .syspulse-tag { color: #8a8890; background-color: rgba(0,0,0,.06); }
+.popup-menu-content.sp-light.syspulse-box .syspulse-footer-text { color: #8a8890; }
+.sp-light .syspulse-bar-track { background-color: rgba(0,0,0,.09); }
+.sp-light .syspulse-icon-button { color: #5e5c64; }
+.sp-light .syspulse-icon-button:hover, .sp-light .syspulse-icon-button:focus { background-color: rgba(0,0,0,.06); color: #1e1e1e; }
+.popup-menu-content.sp-light.syspulse-box .syspulse-health.normal { color: #26a269; }
+.popup-menu-content.sp-light.syspulse-box .syspulse-health.warm { color: #c68a00; }
+.popup-menu-content.sp-light.syspulse-box .syspulse-health.hot { color: #e66100; }
