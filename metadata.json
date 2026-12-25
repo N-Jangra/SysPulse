@@ -1,5 +1,5 @@
 {
-  "uuid": "syspulse@local",
+  "uuid": "syspulse@n-jangra.github.io",
   "name": "SysPulse",
   "description": "Simple top bar and menu for CPU, RAM, swap, GPU, temperature and load.",
   "settings-schema": "org.gnome.shell.extensions.syspulse",

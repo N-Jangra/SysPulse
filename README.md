@@ -40,7 +40,7 @@ You need GNOME Shell 45, 46 or 50. `glib-compile-schemas` must be available, and
 
 ```sh
 ./scripts/install.sh
-gnome-extensions enable syspulse@local
+gnome-extensions enable syspulse@n-jangra.github.io
 ```
 
 Then restart GNOME Shell so it loads the extension:
@@ -52,14 +52,14 @@ To build an installable archive instead:
 
 ```sh
 ./scripts/package.sh
-gnome-extensions install --force dist/syspulse@local.shell-extension.zip
+gnome-extensions install --force dist/syspulse@n-jangra.github.io.shell-extension.zip
 ```
 
 To remove SysPulse:
 
 ```sh
-gnome-extensions disable syspulse@local
-rm -r ~/.local/share/gnome-shell/extensions/syspulse@local
+gnome-extensions disable syspulse@n-jangra.github.io
+rm -r ~/.local/share/gnome-shell/extensions/syspulse@n-jangra.github.io
 ```
 
 ## Settings
