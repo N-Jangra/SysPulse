@@ -20,7 +20,7 @@ SysPulse puts your RAM, CPU, GPU temperature and system load in the GNOME top ba
 | Balanced (default) | `CPU 14% · RAM 32% · 40°` |
 | Full | `CPU 14% 40° · RAM 32% · GPU 24% 37°` |
 
-A small status dot turns yellow or red when load or temperature gets high.
+A small status dot shows the overall state: green (Normal), yellow (Elevated: CPU, RAM or GPU at 75% or more, or a temperature of 80 °C or more) or orange (High Load: 90% or 90 °C). A value that cannot be read shows as `—`. In the Full preset a sleeping NVIDIA GPU shows as `GPU off`.
 
 **In the dropdown** (click the top bar item), one card with thin progress bars:
 
@@ -28,15 +28,15 @@ A small status dot turns yellow or red when load or temperature gets high.
 |---|---|
 | CPU | usage and CPU temperature |
 | RAM | used and total, percentage, and a `cache` tag |
-| Swap | used and total, percentage |
-| GPU | utilization and temperature, with a VRAM tag (NVIDIA) |
+| Swap | used and total, percentage (hidden when there is no swap) |
+| GPU | utilization and temperature, with a VRAM tag (NVIDIA), or `Asleep` while the GPU is suspended |
 | Load | load average over 1, 5 and 15 minutes |
 
-The header shows a status badge (Normal, Elevated or High Load) with refresh and settings buttons. The footer shows when the readings were last updated.
+The header shows a status badge (Normal, Elevated or High Load) with refresh and settings buttons. The footer shows when the readings were last updated and the update interval. Progress bars turn yellow at 50%, orange at 70% and red at 85%.
 
 ## Install
 
-You need GNOME Shell 45 or 46. From this folder:
+You need GNOME Shell 45, 46 or 50. `glib-compile-schemas` must be available, and `nvidia-smi` for the GPU row. From this folder:
 
 ```sh
 ./scripts/install.sh
@@ -48,7 +48,19 @@ Then restart GNOME Shell so it loads the extension:
 - **X11:** press `Alt+F2`, type `r`, and press `Enter`.
 - **Wayland:** `Alt+F2` then `r` is not available, so log out and back in.
 
-To build an installable archive instead, run `./scripts/package.sh`.
+To build an installable archive instead:
+
+```sh
+./scripts/package.sh
+gnome-extensions install --force dist/syspulse@local.shell-extension.zip
+```
+
+To remove SysPulse:
+
+```sh
+gnome-extensions disable syspulse@local
+rm -r ~/.local/share/gnome-shell/extensions/syspulse@local
+```
 
 ## Settings
 
@@ -69,15 +81,15 @@ SysPulse and GNOME System Monitor read the same Linux sources (`/proc` and `/sys
 - **RAM used** follows System Monitor: total − free − buffers − cache (page cache plus reclaimable slab).
 - **Units:** GiB (1024-based) by default. Choose GB (1000-based) in settings to read the same numbers as System Monitor.
 - **CPU %** is averaged over the last two refreshes, so it is steady instead of jumpy. The first readings after start-up appear after the second sample.
-- **CPU temperature** uses the package sensor (for example `coretemp · Package id 0` or `k10temp · Tctl`). Without one, it shows the hottest CPU core.
-- **GPU** values come from `nvidia-smi` (NVIDIA only).
+- **CPU temperature** uses the package sensor (for example `coretemp · Package id 0` or `k10temp · Tctl`). Without one, it shows the hottest CPU core, or the `acpitz` zone if there is no core sensor. Disk and Wi-Fi sensors are never shown as the CPU temperature.
+- **GPU** values come from `nvidia-smi` (NVIDIA only). With several GPUs, the first one that reports readings is shown.
 - **Load average** also counts tasks waiting for disk I/O, so it is not a CPU utilization percentage.
 
 ## Resource use vs GNOME System Monitor
 
 SysPulse runs inside the `gnome-shell` process, so it adds no separate program to your system. System Monitor is a separate application that you open when you need it.
 
-Measured on an Intel Core i5-12450HX (12 threads), Ubuntu with GNOME Shell 46, NVIDIA RTX 3050 Laptop GPU, default 2 s interval:
+Measured on an earlier setup (GNOME Shell 50 has not been measured): an Intel Core i5-12450HX (12 threads), Ubuntu with GNOME Shell 46, NVIDIA RTX 3050 Laptop GPU, default 2 s interval:
 
 | | SysPulse | GNOME System Monitor |
 |---|---|---|
@@ -85,14 +97,14 @@ Measured on an Intel Core i5-12450HX (12 threads), Ubuntu with GNOME Shell 46, N
 | RAM | Low single-digit MB, estimated; it cannot be measured on its own inside `gnome-shell` (whole Shell: about 430 MB) | About 208 MB (measured, window open) |
 | CPU per refresh | 0.07 ms to read and parse everything (measured) | n/a |
 | CPU over time, menu closed, Minimal or Balanced preset | Under 0.01% of one core | Not running unless you open it |
-| CPU over time, Full preset | About 0.3% of one core (GPU query every 10 s) | n/a |
+| CPU over time, Full preset | About 0.3% of one core (GPU query every 10 s); less while an idle GPU is left to sleep | n/a |
 | CPU over time, menu open | About 1.5% of one core (GPU query every 2 s) | About 12% of one core (measured, window open) |
 | Disk writes / network | None | None |
 
 How the SysPulse numbers add up:
 
 - Every refresh reads `/proc/stat`, `/proc/meminfo`, `/proc/loadavg` and one temperature file. That takes 0.07 ms.
-- `nvidia-smi` is the only expensive part: about 0.03 s of CPU per call and a brief 21 MB helper process. It runs only while the menu is open (every 2 s) or when the **Full** preset is on (every 10 s). With another preset and the menu closed it never runs, so the GPU can stay asleep on hybrid laptops.
+- `nvidia-smi` is the only expensive part: about 0.03 s of CPU per call and a brief 21 MB helper process. It runs only while the menu is open (every 2 s, if the GPU row is enabled) or when the **Full** preset is on (every 10 s), and never while the GPU is suspended. See [how it works](docs/how-it-works.md#the-gpu). With another preset and the menu closed it never runs, so the GPU can stay asleep on hybrid laptops.
 - The measured figures cover data collection. Redrawing the small top bar label is not included and is expected to be minor.
 
 ## Troubleshooting
@@ -115,4 +127,6 @@ npm test            # sampler unit tests
 ./scripts/check.sh  # syntax, schema, metadata and tests
 ```
 
-Files: `extension.js` (indicator and menu), `prefs.js` (preferences), `sampler.js` (parsing and formatting helpers), `stylesheet.css`, `schemas/` (settings), `examples/` (screenshots).
+See [docs/how-it-works.md](docs/how-it-works.md) for how sampling works. `check.sh` needs Node 18 or later; without one it uses the copy inside VS Code, or set `NODE_BIN`.
+
+Files: `extension.js` (indicator and menu), `prefs.js` (preferences), `sampler.js` (parsing and formatting helpers), `stylesheet.css`, `schemas/` (settings), `scripts/` (check, install, package), `test/`, `examples/` (screenshots).
