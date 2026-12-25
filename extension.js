@@ -572,7 +572,7 @@ export default class SysPulseExtension extends Extension {
         this._destroyed = true;
         if (this._timer) GLib.source_remove(this._timer);
         this._timer = 0;
-        this._sensorCancellable.cancel();
+        this._sensorCancellable?.cancel();
         for (const job of this._pending) {
             if (job.timeout) GLib.source_remove(job.timeout);
             job.timeout = 0;
@@ -581,7 +581,9 @@ export default class SysPulseExtension extends Extension {
         }
         this._pending = new Set();
         if (this._settingsSignal) this._settings.disconnect(this._settingsSignal);
+        this._settingsSignal = 0;
         if (this._systemSettings && this._schemeSignal) this._systemSettings.disconnect(this._schemeSignal);
+        this._schemeSignal = 0;
         if (this._menuOpenSignal && this._indicator) this._indicator.menu.disconnect(this._menuOpenSignal);
         this._settings = null;
         this._systemSettings = null;
